@@ -1,6 +1,6 @@
 #pragma once
 
-// Central tunables (spec section 17). Units: meters, seconds, radians.
+// Box2D Units: meters, seconds, radians.
 // 1 tetromino cell = 1 meter.
 struct GameConfig
 {
@@ -21,11 +21,11 @@ struct GameConfig
         float impulseDeltaV = 4.0f;   // m/s velocity change from A/S/D (mass-scaled)
         float linearDamping = 0.0f;
 
-        // M3: handoff (Decision A)
+        
         float handoffDelay = 0.5f;    // s after first contact before control passes on
         float handoffTimeout = 10.0f; // s, control released even without contact
 
-        // M3: settlement
+
         float settleLinearSpeed = 0.15f;  // m/s
         float settleAngularSpeed = 0.15f; // rad/s
         float settleTime = 0.75f;         // s of calm contact before freezing to static
@@ -60,7 +60,7 @@ struct GameConfig
     {
         int         width = 720;
         int         height = 900;
-        const char* title = "Physics Tetris";
+        const char* title = "GravTris: A Physics-Based Tetris Game";
     } window;
 };
 

@@ -14,15 +14,15 @@ struct Tetromino
     TetrominoType  type = TetrominoType::T;
     TetrominoState state = TetrominoState::Spawned;
     TetColor       color{ 1, 1, 1 };
-    std::array<b2Vec2, 4> cells{};          // local cell centers, relative to body origin (centroid)
+    std::array<b2Vec2, 4> cells{};          // Cell Center Coordinates
     b2BodyId       body = b2_nullBodyId;
-    bool           impulseAvailable = true; // shared A/S/D allowance
+    bool           impulseAvailable = true; // Control Allowance
 
-    // M3
-    bool           hasContact = false;      // first contact made (floor or another piece)
-    float          contactTimer = 0.0f;     // time since first contact
-    float          age = 0.0f;              // time since spawn while controlled
-    float          settleTimer = 0.0f;      // time spent calm and touching
+    bool           hasContact = false;      // Contact Flag
+    float          contactTimer = 0.0f;     // Time to Contact
+    float          age = 0.0f;              // Piece Lifespan
+	float          settleTimer = 0.0f;      // Settlement
+
 };
 
 // Local cell centers (1 cell = 1 m), recentered so the origin is the piece centroid.

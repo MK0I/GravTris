@@ -214,8 +214,7 @@ bool TetrominoManager::Conversion(float dt)
             b2BodyId other = aCur ? b : a;
             const int tag = (int)(uintptr_t)b2Body_GetUserData(other);
 
-            // tag 0 = playfield boundary (null user data). The floor's center is below y = 0,
-            // the walls' centers are above it. Wall contact doesn't count.
+            // Playfield Boundary Check
             if (tag == 0 && b2Body_GetPosition(other).y >= 0.0f)
             {
                 continue;

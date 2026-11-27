@@ -2,14 +2,13 @@
 
 struct GLFWwindow;
 
-// Snapshot of what the player wants this frame.
 struct InputState
 {
-    // Continuous (held)
+    // Held Controls
     bool rotateCCW = false;   // Q
     bool rotateCW = false;   // E
 
-    // One-shot (press edge)
+    // Tap Controls
     bool impulseLeft = false;  // A
     bool impulseDown = false;  // S
     bool impulseRight = false;  // D
@@ -19,10 +18,10 @@ struct InputState
 
 class Input
 {
-public:
-    InputState Poll(GLFWwindow* window);
+    public:
+        InputState Poll(GLFWwindow* window);
 
-private:
-    bool Edge(GLFWwindow* window, int key, int slot);
-    bool m_prev[8] = {};
+    private:
+        bool Edge(GLFWwindow* window, int key, int slot);
+        bool m_prev[8] = {};
 };

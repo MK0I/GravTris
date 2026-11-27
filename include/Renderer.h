@@ -12,24 +12,25 @@ struct Camera
 
 class Renderer
 {
-public:
-    bool Init();
-    void Shutdown();
+    public:
+        bool Init();
+        void Shutdown();
 
-    void BeginFrame(int fbWidth, int fbHeight, const Camera& cam);
-    void DrawQuad(float cx, float cy, float hx, float hy, float angle, Color c);
-    void EndFrame();
+        void BeginFrame(int fbWidth, int fbHeight, const Camera& cam);
+        void DrawQuad(float cx, float cy, float hx, float hy, float angle, Color c);
+        void EndFrame();
 
-private:
-    struct Vertex { float x, y, r, g, b, a; };
+    private:
+        struct Vertex { float x, y, r, g, b, a; };
 
-    unsigned int m_program = 0;
-    unsigned int m_vao = 0;
-    unsigned int m_vbo = 0;
-    int m_uCenter = -1;
-    int m_uScale = -1;
+        unsigned int m_program = 0;
+        unsigned int m_vao = 0;
+        unsigned int m_vbo = 0;
+        int m_uCenter = -1;
+        int m_uScale = -1;
 
-    std::vector<Vertex> m_verts;
-    Camera m_cam;
-    float  m_aspect = 1.0f;
+        std::vector<Vertex> m_verts;
+        Camera m_cam;
+        float  m_aspect = 1.0f;
+
 };
