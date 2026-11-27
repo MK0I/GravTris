@@ -1,0 +1,31 @@
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.sln.docstates
+
+# Build outputs
+Debug/
+Release/
+x64/
+x86/
+bin/
+obj/
+
+# C++ intermediate files
+*.obj
+*.pdb
+*.ilk
+*.pch
+*.idb
+*.ipch
+*.tlog
+
+# Temporary files
+*.tmp
+*.bak
+*.log
+
+# Windows
+Thumbs.db
+Desktop.ini
