@@ -85,8 +85,8 @@ void TetrominoManager::Spawn(TetrominoType type)
     t.body = b2CreateBody(m_world, &bd);
 
     b2ShapeDef sd = MakeShapeDef(1.0f, 0.6f);
-    sd.enableHitEvents = true;       // off by default in Box2D 3.x
-    sd.enableContactEvents = true;   // needed by UpdateHandoff
+    sd.enableHitEvents = true;       // Off by Default in Box2D 3.x
+    sd.enableContactEvents = true;   // Flag for D->S Body Conversion
     for (const b2Vec2& cell : t.cells)
     {
         b2Polygon box = b2MakeOffsetBox(0.5f, 0.5f, cell, b2MakeRot(0.0f));
@@ -123,7 +123,7 @@ void TetrominoManager::ApplyTorque(float dir)
 
     }
 
-    // Rotational Inertia Scaling for same Angular Acceleration
+    // Rotational Inertia Scaling
     const float inertia = b2Body_GetRotationalInertia(t->body);
     b2Body_ApplyTorque(t->body, dir * g_config.control.torqueAccel * inertia, true);
 
@@ -185,7 +185,7 @@ bool TetrominoManager::TryApplyImpulse(ImpulseDir dir)
 
 }
 
-// Dynamic to Static Body Conversion
+// Dynamic to Static (D->S) Body Conversion
 bool TetrominoManager::Conversion(float dt)
 {
     Tetromino* cur = Current();
@@ -209,7 +209,12 @@ bool TetrominoManager::Conversion(float dt)
             b2BodyId b = b2Shape_GetBody(ev.beginEvents[i].shapeIdB);
             const bool aCur = B2_ID_EQUALS(a, cur->body);
             const bool bCur = B2_ID_EQUALS(b, cur->body);
-            if (!aCur && !bCur) continue;
+
+            if (!aCur && !bCur)
+            {
+                continue;
+
+            }
 
             b2BodyId other = aCur ? b : a;
             const int tag = (int)(uintptr_t)b2Body_GetUserData(other);

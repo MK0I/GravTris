@@ -87,7 +87,7 @@ void Game::HandleOneShotInput(const InputState& in)
 
     if (used)
     {
-        std::printf("Impulse used (spent until next piece)\n");
+        std::printf("Boost Spent\n");
 
     }
 

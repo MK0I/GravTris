@@ -7,18 +7,18 @@ struct GameConfig
     struct PhysicsCfg
     {
         float gravityX = 0.0f;
-        float gravityY = -3.0f;
+        float gravityY = -1.0f;
         float fixedTimestep = 1.0f / 60.0f;
-        int   subSteps = 4;
+        int subSteps = 4;
         float maxFrameTime = 0.25f;
     } physics;
 
     struct ControlCfg
     {
-        float torqueAccel = 10.0f;  // rad/s^2 while Q/E held (inertia-scaled)
-        float angularDamping = 0.8f;   // per-second damping after release
+        float torqueAccel = 10.0f;  // rad/s^2 while rotation is active (inertia-scaled)
+        float angularDamping = 0.8f;   // per-second rotation damping after release
         float maxAngularVelocity = 6.0f;   // rad/s cap
-        float impulseDeltaV = 4.0f;   // m/s velocity change from A/S/D (mass-scaled)
+        float impulseDeltaV = 50.0f;   // m/s velocity change impulse control
         float linearDamping = 0.0f;
 
         
@@ -28,7 +28,7 @@ struct GameConfig
 
         float settleLinearSpeed = 0.15f;  // m/s
         float settleAngularSpeed = 0.15f; // rad/s
-        float settleTime = 0.75f;         // s of calm contact before freezing to static
+        float settleTime = 0.75f;         // s buffer before conversion
     } control;
 
     struct PlayfieldCfg
@@ -40,16 +40,16 @@ struct GameConfig
         float spawnY = 21.0f;
     } playfield;
 
-    // M4: shattering
+    // Shatter Config
     struct ShatterCfg
     {
-        float chance = 0.6f;   // roll per piece (once per step) when its threshold is exceeded
-        // Order matches TetrominoType: I O T S Z J L. Approach speed in m/s.
+        float chance = 0.3f;   // Percentage Roll for Shatter Mechanic
+        // Order matches TetrominoType: I O T S Z J L. Approach Speed Thresholds in m/s.
         float speed[7] = { 6.5f, 10.0f, 8.0f, 8.5f, 8.5f, 8.0f, 8.0f };
-        float neighborRange = 1.5f;  // center distance used to wake settled neighbors
+        float neighborRange = 1.5f;  // Center Distance Reference to Reconvert S->D
     } shatter;
 
-    // M5: game over
+    // Game Over Config
     struct RulesCfg
     {
         float overflowY = 18.0f;     // resting piece top above this height = overflow
