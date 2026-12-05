@@ -4,10 +4,10 @@
 
 struct PlayfieldRect
 {
-    float cx, cy, hx, hy;   // center and half-extents (world meters)
+    float cx, cy, hx, hy;   // Center and half-extents (world meters)
 };
 
-// Static floor, walls and an invisible lid. Interior spans x:[0,width], y:[0,height].
+// Static floor, walls and an invisible top wall. Interior spans x:[0,width], y:[0,height].
 class Playfield
 {
     public:

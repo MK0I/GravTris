@@ -17,11 +17,11 @@ class TetrominoManager
 public:
     void Init(b2WorldId world);
 
-    // RNG Piece Spawning. Returns false (and spawns nothing) if the spawn zone is blocked.
+    // RNG Piece Spawning. Returns false if the spawn zone is blocked.
     bool SpawnRandom();
     void Spawn(TetrominoType type);
 
-    // Resets Game State (clears all pieces, resets ids, timers and debris)
+    // Resets Game State
     void Reset();
 
     Tetromino* Current();
@@ -31,7 +31,7 @@ public:
     void ApplyTorque(float dir);
     // Clamp Rotation Speed
     void ClampAngularVelocity();
-    // Impulse Limiter
+    // Boost Limiter
     bool TryApplyImpulse(ImpulseDir dir);
 
     // FixedUpdate Funcs
@@ -43,7 +43,7 @@ public:
     bool EnforceLimits();
     // Dynamic to Static Conversion
     void PieceSetting(float dt);
-    // Row clearing from Settled pieces. Returns the number of bands cleared this step.
+    // Row Clear from Settled pieces. Returns the number of bands cleared this step.
     int UpdateClearing();
     // Overflow Detection Bool
     bool UpdateOverflow(float dt);
@@ -53,13 +53,13 @@ public:
     // Settled-cell coverage (0..1) of each band, band k starting at y = k * clear.bandStep. For the debug gauge.
     const std::vector<float>& BandCoverage() const { return m_bandCoverage; }
 
-    // DEBUG ONLY (remove later): fills one row of Settled monominoes, optionally leaving a gap column.
+    // DEBUG ONLY | Spawns complete row with optional gap column
     void DebugFillRow(int row, int gapCol);
 
     DebrisSystem& Debris() { return m_debris; }
 
 private:
-    // True if a resting piece occupies the spawn zone.
+    // True if spawn is blocked
     bool SpawnBlocked() const;
     // Weighted random type from g_config.spawn.weight.
     TetrominoType RollType();
@@ -73,7 +73,7 @@ private:
     float      m_overflowTimer = 0.0f;
     ScoreState m_score;
     std::vector<float> m_bandCoverage;
-    TetrominoType m_nextType = TetrominoType::T;   // the preview piece; SpawnRandom consumes it
+    TetrominoType m_nextType = TetrominoType::T;   // Preview piece | SpawnRandom consumes it
     DebrisSystem m_debris;
     std::mt19937 m_rng{ std::random_device{}() };
 

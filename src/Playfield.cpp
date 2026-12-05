@@ -32,7 +32,7 @@ void Playfield::Create(b2WorldId world)
     AddStaticBox(world, -t, hh, t, hh + p.wallThickness);              // Left Game Wall
     AddStaticBox(world, p.width + t, hh, t, hh + p.wallThickness);     // Right Game Wall
 
-    // Invisible lid: null user data, so the handoff test (tag 0, y >= 0) treats it as a wall.
+    // Invisible lid: null user data, so the project (tag 0, y >= 0) treats it as a wall.
     AddStaticBox(world, hw, p.ceilingY, hw + p.wallThickness, t, false);
 
 }

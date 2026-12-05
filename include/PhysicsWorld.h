@@ -18,6 +18,6 @@ inline b2ShapeDef MakeShapeDef(float density, float friction)
 {
     b2ShapeDef sd = b2DefaultShapeDef();
     sd.density = density;
-    sd.material.friction = friction;   // 3.0 used: sd.friction = friction;
+    sd.material.friction = friction;   // Box2D 3.0 used: sd.friction = friction
     return sd;
 }

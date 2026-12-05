@@ -2,7 +2,6 @@
 #include <box2d/box2d.h>
 #include <array>
 
-// First 7 are the classic tetrominoes, the rest are the extra shapes.
 // Order must match GameConfig shatter.speed[] and spawn.weight[] (16 entries).
 enum class TetrominoType
 {
@@ -24,17 +23,17 @@ struct Tetromino
     TetrominoType  type = TetrominoType::T;
     TetrominoState state = TetrominoState::Spawned;
     TetColor       color{ 1, 1, 1 };
-    CellArray      cells{};                 // Cell Center Coordinates (first cellCount are valid)
+    CellArray      cells{};                         // Cell Center Coordinates (first cellCount are valid)
     int            cellCount = 4;
-    std::array<b2ShapeId, kMaxCells> shapes{};  // One shape handle per cell (for cell-level clearing later)
+    std::array<b2ShapeId, kMaxCells> shapes{};      // One shape handle per cell | For cell-level clearing system
     b2BodyId       body = b2_nullBodyId;
-    bool           impulseAvailable = true; // Control Allowance
+    bool           impulseAvailable = true;         // Control Allowance
 
-    bool           hasContact = false;      // Contact Flag
-    float          contactTimer = 0.0f;     // Time to Contact
-    float          age = 0.0f;              // Piece Lifespan
-    float          settleTimer = 0.0f;      // Settlement
-    bool           slamImmune = false;      // Set by the down impulse; no shatter until the piece settles
+    bool           hasContact = false;              // Contact Flag
+    float          contactTimer = 0.0f;             // Time to Contact
+    float          age = 0.0f;                      // Piece Lifespan
+    float          settleTimer = 0.0f;              // Settlement
+    bool           shatterImmune = false;           // Immunity flag | No shatter until the piece settles
 
 };
 

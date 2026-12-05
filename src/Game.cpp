@@ -60,13 +60,13 @@ bool Game::Init()
 
 }
 
-// Spawns the next piece. If the spawn zone is blocked by the stack, the game ends instead.
+// Piece Spawner | If spawn zone is blocked, declare Game Over
 void Game::SpawnNext()
 {
     if (!m_tetrominoes.SpawnRandom())
     {
         m_gameOver = true;
-        std::printf("=== GAME OVER === (stack reached the spawn zone; R to restart, Esc to quit)\n");
+        std::printf("=== GAME OVER === (R to restart, Esc to quit)\n");
 
     }
 
@@ -88,13 +88,13 @@ void Game::HandleOneShotInput(const InputState& in)
 
     if (in.debugFillGap)
     {
-        m_tetrominoes.DebugFillRow(m_debugRow++, 4);   // DEBUG
+        m_tetrominoes.DebugFillRow(m_debugRow++, 4);   // DEBUG | Line Clear Test
 
     }
 
     if (in.debugFillFull)
     {
-        m_tetrominoes.DebugFillRow(m_debugRow++, -1);  // DEBUG
+        m_tetrominoes.DebugFillRow(m_debugRow++, -1);  // DEBUG | Line Clear Test
 
     }
 
@@ -182,13 +182,13 @@ void Game::Run()
 
         while (!m_gameOver && accumulator >= dt)
         {
-            m_tetrominoes.ApplyTorque(torqueDir);        // once per physics step
+            m_tetrominoes.ApplyTorque(torqueDir);                   // once per physics step
             m_physics.Step(dt);
             m_tetrominoes.ClampAngularVelocity();
 
-            const bool released = m_tetrominoes.Conversion(dt);   // reads events: must come first
-            bool lost = m_tetrominoes.Shatter();            // may destroy bodies (reads events)
-            lost = m_tetrominoes.EnforceLimits() || lost;   // speed clamp + kill zone, after Shatter
+            const bool released = m_tetrominoes.Conversion(dt);     // reads events: must come first Event Reader
+            bool lost = m_tetrominoes.Shatter();                    // may destroy bodies (reads events)
+            lost = m_tetrominoes.EnforceLimits() || lost;           // speed clamp + kill zone, after Shatter
 
             if (released || lost)
             {
@@ -297,7 +297,7 @@ void Game::Render()
 
     }
 
-    // DEBUG row coverage gauge: one bar per band beside the right wall, green once it reaches the clear threshold
+    // DEBUG | Row Coverage Gauge | One bar per band beside the right wall, green once it reaches the clear threshold
     if (m_showBands)
     {
         const auto& cc = g_config.clear;
@@ -327,7 +327,7 @@ void Game::Render()
 
     }
 
-    // Next-piece preview and impulse indicator (HUD fallback, no ImGui)
+    // DEBUG | Piece preview and Impulse indicator
     {
         const HudState hud = GetHud();
         const float px = 14.8f, py = 24.0f;
@@ -396,9 +396,9 @@ void Game::UpdateTitle()
     }
     else
     {
-        std::snprintf(buf, sizeof(buf), "%s | Score %d | Lines %d | Impulse %s | Next %s",
+        std::snprintf(buf, sizeof(buf), "%s | Score %d | Lines %d | Boost %s | Next %s",
             g_config.window.title, h.score, h.lines,
-            h.impulseAvailable ? "READY" : "spent", GetTetrominoName(h.next));
+            h.impulseAvailable ? "AVAILABLE" : "spent", GetTetrominoName(h.next));
 
     }
 

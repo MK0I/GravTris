@@ -10,7 +10,7 @@ namespace
         IVec c[kMaxCells];
     };
 
-    // Grid layouts (y up). GetLocalCells recenters on the mean, so any cell count works.
+    // Grid layouts (y up).
     const Layout kLayouts[(int)TetrominoType::Count] =
     {
         /* I        */{ 4,{ { 0,0 },{ 1,0 },{ 2,0 },{ 3,0 } } },
@@ -64,7 +64,7 @@ int GetCellCount(TetrominoType type)
 
 }
 
-CellArray GetLocalCells(TetrominoType type)
+CellArray GetLocalCells(TetrominoType type) // Recenters Center Point of a piece | Universal
 {
     const Layout& l = kLayouts[(int)type];
 

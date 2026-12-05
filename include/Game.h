@@ -9,8 +9,8 @@
 
 struct GLFWwindow;
 
-// Read-only snapshot for the HUD. The window title and preview only read this, so a
-// Dear ImGui panel can replace them later without touching gameplay.
+// Read-only snapshot for the HUD. For window title and preview
+// Left open for DearImGui integration
 struct HudState
 {
     int           score = 0;
@@ -18,6 +18,7 @@ struct HudState
     TetrominoType next = TetrominoType::T;
     bool          impulseAvailable = false;
     bool          gameOver = false;
+
 };
 
 class Game
@@ -29,9 +30,9 @@ public:
 
 private:
     void HandleOneShotInput(const InputState& in);
-    void SpawnNext();      // spawns a piece, or ends the game if the spawn zone is blocked
+    void SpawnNext();      // Piece Spawner | Ends the game if the spawn zone is blocked
     HudState GetHud();
-    void UpdateTitle();    // score, lines, impulse and next piece in the window title
+    void UpdateTitle();    // Score, Lines, Boost, and Next Piece in the Window title
     void Render();
 
     GLFWwindow* m_window = nullptr;
@@ -41,7 +42,8 @@ private:
     TetrominoManager  m_tetrominoes;
     Renderer          m_renderer;
     bool              m_gameOver = false;
-    bool              m_showBands = true;   // debug coverage gauge (H toggles)
-    int               m_debugRow = 0;   // next row for the F/G debug fills
+    bool              m_showBands = true;       // Debug | Coverage gauge
+    int               m_debugRow = 0;           // Debug | Spawn row for the F/G debug fills
     std::string       m_lastTitle;
+
 };

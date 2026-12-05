@@ -8,13 +8,13 @@
 #include <iterator>
 #include <unordered_map>
 
-// Config arrays must have one entry per piece type.
+// Error Catcher | Config arrays must have one entry per piece type.
 static_assert(sizeof(GameConfig::ShatterCfg::speed) / sizeof(float) == (size_t)TetrominoType::Count,
     "g_config.shatter.speed must have one entry per TetrominoType");
 static_assert(sizeof(GameConfig::SpawnCfg::weight) / sizeof(float) == (size_t)TetrominoType::Count,
     "g_config.spawn.weight must have one entry per TetrominoType");
 
-// World-space centers of a piece's cells (first t.cellCount entries of out are filled).
+// Calculates World-Space centers of a piece's cells | First t.cellCount entries of out are filled
 static void WorldCells(const Tetromino& t, b2Vec2 out[kMaxCells])
 {
     const b2Vec2 pos = b2Body_GetPosition(t.body);
@@ -23,8 +23,7 @@ static void WorldCells(const Tetromino& t, b2Vec2 out[kMaxCells])
 
     for (int i = 0; i < t.cellCount; ++i)
     {
-        out[i] = { pos.x + t.cells[i].x * cs - t.cells[i].y * sn,
-                           pos.y + t.cells[i].x * sn + t.cells[i].y * cs };
+        out[i] = { pos.x + t.cells[i].x * cs - t.cells[i].y * sn, pos.y + t.cells[i].x * sn + t.cells[i].y * cs };
 
     }
 
@@ -59,8 +58,7 @@ void TetrominoManager::Reset()
 
 }
 
-// True if a resting (or nearly resting) piece has a cell center inside the spawn zone.
-// Active pieces are ignored; fast movers are ignored because they are passing through.
+// Blocked Spawn Checker | True if piece is at rest and inside the zone | Active pieces are ignored | Fast Flying Piece are ignored
 bool TetrominoManager::SpawnBlocked() const
 {
     const auto& p = g_config.playfield;
@@ -106,12 +104,12 @@ bool TetrominoManager::SpawnRandom()
 {
     if (SpawnBlocked())
     {
-        std::printf("Spawn blocked: stack has reached the spawn zone\n");
+        std::printf("Spawn Failed: Stack Reached Threshold\n");
         return false;
 
     }
 
-    // Spawn the previewed piece, then roll a new preview (a blocked spawn consumes nothing)
+    // Piece Preview RNG Safeguard | Spawn the previewed piece, then roll a new preview
     const TetrominoType type = m_nextType;
     m_nextType = RollType();
     Spawn(type);
@@ -232,9 +230,9 @@ bool TetrominoManager::TryApplyImpulse(ImpulseDir dir)
 
     if (dir == ImpulseDir::Down)
     {
-        t->slamImmune = true;                // slam impacts never shatter this piece or what it hits
-        b2Body_SetBullet(t->body, true);     // continuous collision vs dynamic bodies while slamming
-        std::printf("SLAM! piece %d\n", t->id);
+        t->shatterImmune = true;                       // Boolean Flag | Collision never shatter this piece or what it hits
+        b2Body_SetBullet(t->body, true);            // Continuous Collision vs Dynamic Bodies upon impact
+        std::printf("BOOM! piece %d\n", t->id);
 
     }
 
@@ -312,12 +310,12 @@ bool TetrominoManager::Shatter()
     {
         const b2ContactHitEvent& h = ev.hitEvents[i];
 
-        // Slam immunity: an impact involving a slammed piece shatters neither piece
+        // Collision Immunity | Impact involving a collided piece shatters neither piece
         bool slamHit = false;
         for (b2ShapeId sid : { h.shapeIdA, h.shapeIdB })
         {
             const int tag = (int)(uintptr_t)b2Body_GetUserData(b2Shape_GetBody(sid));
-            if (tag > 0 && tag <= (int)m_pieces.size() && m_pieces[tag - 1].slamImmune)
+            if (tag > 0 && tag <= (int)m_pieces.size() && m_pieces[tag - 1].shatterImmune)
             {
                 slamHit = true;
 
@@ -380,7 +378,7 @@ bool TetrominoManager::Shatter()
 
     }
 
-    // 3) Deferred destruction: nothing above touched a body.
+    // Deferred destruction | Evaluates piece before destroying
     bool lostControl = false;
     for (const auto& [id, scores] : doomed)
     {
@@ -463,19 +461,19 @@ bool TetrominoManager::Shatter()
 
 }
 
-// Speed clamp and out-of-bounds failsafe. Runs after Shatter (which needs event shapes intact).
+// Speed clamp and Out-of-Bounds Failsafe | Runs after Shatter
 bool TetrominoManager::EnforceLimits()
 {
     const auto& p = g_config.playfield;
     const float maxV = g_config.control.maxPieceSpeed;
     const float maxV2 = maxV * maxV;
 
-    const float xMin = -p.killMargin;
-    const float xMax = p.width + p.killMargin;
-    const float yMin = -p.killMargin;
-    const float yMax = p.ceilingY + 0.5f + p.killMargin;
+    const float xMin = -p.killBox;
+    const float xMax = p.width + p.killBox;
+    const float yMin = -p.killBox;
+    const float yMax = p.ceilingY + 0.5f + p.killBox;
 
-    const Tetromino* cur = Current();   // resolve before any body is destroyed
+    const Tetromino* cur = Current();   // Runs to resolve before any body is destroyed
     bool lostControl = false;
 
     for (Tetromino& t : m_pieces)
@@ -489,7 +487,7 @@ bool TetrominoManager::EnforceLimits()
         const b2Vec2 pos = b2Body_GetPosition(t.body);
         const b2Vec2 v = b2Body_GetLinearVelocity(t.body);
 
-        // Kill zone: quiet removal, no score, no debris
+        // Kill Zone | Removes Out-of-Bounds pieces
         if (pos.x < xMin || pos.x > xMax || pos.y < yMin || pos.y > yMax)
         {
             std::printf("Piece %d (%s) left the play area at (%.2f, %.2f), v=(%.2f, %.2f): removed\n",
@@ -508,7 +506,7 @@ bool TetrominoManager::EnforceLimits()
 
         }
 
-        // Speed clamp (settled pieces are static, so they are skipped)
+        // Speed Clamps | Settled pieces are static and are skipped
         if (t.state != TetrominoState::Settled)
         {
             const float s2 = v.x * v.x + v.y * v.y;
@@ -561,7 +559,7 @@ void TetrominoManager::PieceSetting(float dt)
 
             if (t.settleTimer >= c.settleTime)
             {
-                t.slamImmune = false;               // slam is over once the piece has settled
+                t.shatterImmune = false;               // Switches Shatter Immunity once the piece has settled
                 b2Body_SetBullet(t.body, false);
                 b2Body_SetType(t.body, b2_staticBody);
                 t.state = TetrominoState::Settled;
@@ -585,7 +583,7 @@ bool TetrominoManager::UpdateOverflow(float dt)
 {
     const auto& r = g_config.rules;
 
-    // Resting Piece Checker; Ignores active/falling pieces
+    // Resting Piece Checker | Ignores Active Pieces
     bool over = false;
     for (const Tetromino& t : m_pieces)
     {
@@ -644,9 +642,7 @@ bool TetrominoManager::UpdateOverflow(float dt)
 
 }
 
-// ---------------------------------------------------------------------------
-// Body creation shared by Spawn and clearing rebuilds
-// ---------------------------------------------------------------------------
+// Box2D Physics Body Creation
 void TetrominoManager::CreateBody(Tetromino& t, b2Vec2 pos, b2Rot rot)
 {
     const auto& c = g_config.control;
@@ -654,15 +650,15 @@ void TetrominoManager::CreateBody(Tetromino& t, b2Vec2 pos, b2Rot rot)
     b2BodyDef bd = b2DefaultBodyDef();
     bd.type = b2_dynamicBody;
     bd.position = pos;
-    bd.rotation = rot;   // fallback if this member is missing: drop it and call b2Body_SetTransform(t.body, pos, rot) below
+    bd.rotation = rot;   // Fallback dependent on Box2D version
     bd.angularDamping = c.angularDamping;
     bd.linearDamping = c.linearDamping;
     bd.userData = (void*)(uintptr_t)t.id;     // ID, never a raw pointer
     t.body = b2CreateBody(m_world, &bd);
 
     b2ShapeDef sd = MakeShapeDef(1.0f, 0.6f);
-    sd.enableHitEvents = true;       // off by default in Box2D 3.x
-    sd.enableContactEvents = true;   // needed by Conversion
+    sd.enableHitEvents = true;       // Off by default in Box2D 3.x
+    sd.enableContactEvents = true;   // Needed by Conversion
     for (int i = 0; i < t.cellCount; ++i)
     {
         b2Polygon box = b2MakeOffsetBox(0.5f, 0.5f, t.cells[i], b2MakeRot(0.0f));
@@ -672,10 +668,7 @@ void TetrominoManager::CreateBody(Tetromino& t, b2Vec2 pos, b2Rot rot)
 
 }
 
-// ---------------------------------------------------------------------------
-// Clearing (feature 1): analytic band coverage from Settled pieces
-// ---------------------------------------------------------------------------
-
+// Line Clearing Mechanic
 // Sutherland-Hodgman against one horizontal half-plane. keepAbove: keep y >= v, else y <= v.
 static int ClipHalfPlane(const b2Vec2* in, int n, b2Vec2* out, float v, bool keepAbove)
 {
@@ -759,7 +752,7 @@ int TetrominoManager::UpdateClearing()
     const float step = cc.bandStep;
     const int nBands = std::max(1, (int)std::floor((p.height - h) / step + 1e-4f) + 1);
 
-    // 1) Coverage per band from Settled pieces only
+    // Coverage per band from Settled pieces only
     std::vector<float> area((size_t)nBands, 0.0f);
     bool anySettled = false;
 
@@ -820,8 +813,8 @@ int TetrominoManager::UpdateClearing()
 
     }
 
-    // 2) Pick full bands, lowest first. From the first band that qualifies, climb to the local
-    //    coverage maximum so the band lines up with the actual row; never overlap a chosen band.
+    // Prioritizes full bands, lowest first
+    // From the first band that qualifies, climb to the local coverage maximum so the band lines up with the actual row | Never overlaps a chosen band.
     struct Band { float y0, y1, coverage; };
     std::vector<Band> chosen;
     float lastTop = -1e9f;
@@ -853,7 +846,7 @@ int TetrominoManager::UpdateClearing()
 
     }
 
-    // 3) Remove cells whose center lies in a chosen band; wake everything above the lowest band
+    // Remove cells whose center lies in a chosen band | Wake everything above the lowest band
     const float lowY0 = chosen.front().y0;
     auto inBand = [&](float y)
         {
@@ -871,7 +864,7 @@ int TetrominoManager::UpdateClearing()
 
         };
 
-    std::vector<Tetromino> rebuilt;   // appended after the loop (no push_back into m_pieces while iterating)
+    std::vector<Tetromino> rebuilt;   // Appended after the loop (no push_back into m_pieces while iterating)
     int cellsRemoved = 0;
 
     for (Tetromino& t : m_pieces)
@@ -901,7 +894,7 @@ int TetrominoManager::UpdateClearing()
 
         }
 
-        // Untouched piece: wake it if it sits above the cleared band so the stack collapses
+        // Untouched piece | Wake it if it sits above the cleared band so the stack collapses
         if (removedCount == 0)
         {
             if (maxY > lowY0)
@@ -920,7 +913,7 @@ int TetrominoManager::UpdateClearing()
         const b2Vec2 pos = b2Body_GetPosition(t.body);
         cellsRemoved += removedCount;
 
-        // Tier 1 fallback: any cell in a cleared band removes the whole piece
+        // System 1 Fallback | Any cell in a cleared band removes the whole piece
         if (cc.mode == 1)
         {
             for (int i = 0; i < t.cellCount; ++i)
@@ -936,7 +929,7 @@ int TetrominoManager::UpdateClearing()
 
         }
 
-        // Tier 2: debris for removed cells, then rebuild survivors as one body per connected component
+        // System 2: Debris for removed cells, then rebuild survivors as one body per connected component
         for (int i = 0; i < t.cellCount; ++i)
         {
             if (remove[i])
@@ -993,7 +986,7 @@ int TetrominoManager::UpdateClearing()
 
         for (int comp = 0; comp < nComp; ++comp)
         {
-            // Recenter the component on its own centroid (rotation is unchanged)
+            // Recenter the component on its own center (rotation is unchanged)
             float mx = 0.0f, my = 0.0f;
             int count = 0;
             for (int i = 0; i < t.cellCount; ++i)
@@ -1066,21 +1059,19 @@ int TetrominoManager::UpdateClearing()
 
 }
 
-// ---------------------------------------------------------------------------
-// Next-piece queue
-// ---------------------------------------------------------------------------
+
+// Queue System
 TetrominoType TetrominoManager::RollType()
 {
-    // Weighted pick so the big pentominoes are rarer than the small pieces
+    // Weighted Chances | Bigger Piece are rarer
     const auto& w = g_config.spawn.weight;
     std::discrete_distribution<int> d(std::begin(w), std::end(w));
     return (TetrominoType)d(m_rng);
 
 }
 
-// ---------------------------------------------------------------------------
-// DEBUG ONLY: build test rows so clearing can be exercised without lucky RNG stacking
-// ---------------------------------------------------------------------------
+
+// DEBUG ONLY | Build test rows to test line clearing without RNG + Physics Jank
 void TetrominoManager::DebugFillRow(int row, int gapCol)
 {
     const int cols = (int)g_config.playfield.width;
