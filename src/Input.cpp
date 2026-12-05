@@ -19,6 +19,9 @@ InputState Input::Poll(GLFWwindow* w)
     s.impulseDown = Edge(w, GLFW_KEY_S, 1);
     s.impulseRight = Edge(w, GLFW_KEY_D, 2);
     s.spawn = Edge(w, GLFW_KEY_SPACE, 3);
+    s.debugFillGap = Edge(w, GLFW_KEY_F, 4);
+    s.debugFillFull = Edge(w, GLFW_KEY_G, 5);
+    s.toggleBands = Edge(w, GLFW_KEY_H, 6);
     s.quit = glfwGetKey(w, GLFW_KEY_ESCAPE) == GLFW_PRESS;
     return s;
 

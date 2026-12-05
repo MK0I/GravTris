@@ -2,6 +2,7 @@
 #include "GameConfig.h"
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 
@@ -9,11 +10,11 @@ bool Game::Init()
 {
     if (!glfwInit())
     {
-		std::fprintf(stderr, "GLFW init failed\n");
+        std::fprintf(stderr, "GLFW init failed\n");
         return false;
 
     }
-        
+
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
@@ -22,9 +23,9 @@ bool Game::Init()
     m_window = glfwCreateWindow(w.width, w.height, w.title, nullptr, nullptr);
 
     if (!m_window)
-    { 
-       std::fprintf(stderr, "Window creation failed\n");
-       return false;
+    {
+        std::fprintf(stderr, "Window creation failed\n");
+        return false;
 
     }
 
@@ -53,9 +54,21 @@ bool Game::Init()
 
     m_playfield.Create(m_physics.Id());
     m_tetrominoes.Init(m_physics.Id());
-    m_tetrominoes.SpawnRandom();
+    SpawnNext();
 
     return true;
+
+}
+
+// Spawns the next piece. If the spawn zone is blocked by the stack, the game ends instead.
+void Game::SpawnNext()
+{
+    if (!m_tetrominoes.SpawnRandom())
+    {
+        m_gameOver = true;
+        std::printf("=== GAME OVER === (stack reached the spawn zone; R to restart, Esc to quit)\n");
+
+    }
 
 }
 
@@ -63,7 +76,25 @@ void Game::HandleOneShotInput(const InputState& in)
 {
     if (in.spawn)
     {
-        m_tetrominoes.SpawnRandom(); // Debug Spawn
+        SpawnNext(); // Debug Spawn
+
+    }
+
+    if (in.toggleBands)
+    {
+        m_showBands = !m_showBands;
+
+    }
+
+    if (in.debugFillGap)
+    {
+        m_tetrominoes.DebugFillRow(m_debugRow++, 4);   // DEBUG
+
+    }
+
+    if (in.debugFillFull)
+    {
+        m_tetrominoes.DebugFillRow(m_debugRow++, -1);  // DEBUG
 
     }
 
@@ -99,7 +130,6 @@ void Game::Run()
     double accumulator = 0.0;
     const float dt = g_config.physics.fixedTimestep;
 
-    bool gameOver = false;   // Local Game Over State (Separated from Menu)
     bool prevR = false;      // Fallback Detection for Restart
 
     while (!glfwWindowShouldClose(m_window))
@@ -121,15 +151,16 @@ void Game::Run()
         if (restart)
         {
             m_tetrominoes.Reset();
-            m_tetrominoes.SpawnRandom();
-            gameOver = false;
+            m_gameOver = false;
+            m_debugRow = 0;
+            SpawnNext();
             accumulator = 0.0;
             prev = glfwGetTime();
             std::printf("=== RESTART ===\n");
 
         }
 
-        if (!gameOver)
+        if (!m_gameOver)
         {
             HandleOneShotInput(in);
 
@@ -149,27 +180,29 @@ void Game::Run()
 
         accumulator += frame;
 
-        while (!gameOver && accumulator >= dt)
+        while (!m_gameOver && accumulator >= dt)
         {
             m_tetrominoes.ApplyTorque(torqueDir);        // once per physics step
             m_physics.Step(dt);
             m_tetrominoes.ClampAngularVelocity();
 
             const bool released = m_tetrominoes.Conversion(dt);   // reads events: must come first
-            const bool lost = m_tetrominoes.Shatter();      // may destroy bodies
+            bool lost = m_tetrominoes.Shatter();            // may destroy bodies (reads events)
+            lost = m_tetrominoes.EnforceLimits() || lost;   // speed clamp + kill zone, after Shatter
 
             if (released || lost)
             {
-                m_tetrominoes.SpawnRandom();       // one spawn even if both fire
+                SpawnNext();       // one spawn even if several fire; may end the game
 
             }
 
             m_tetrominoes.PieceSetting(dt);
+            m_tetrominoes.UpdateClearing();   // returns lines cleared this step (used for scoring next)
             m_tetrominoes.Debris().Update(dt);
 
-            if (m_tetrominoes.UpdateOverflow(dt))
+            if (!m_gameOver && m_tetrominoes.UpdateOverflow(dt))
             {
-                gameOver = true;
+                m_gameOver = true;
                 std::printf("=== GAME OVER === (R to restart, Esc to quit)\n");
 
             }
@@ -178,12 +211,13 @@ void Game::Run()
 
         }
 
-        if (gameOver)
+        if (m_gameOver)
         {
             accumulator = 0.0;
 
         }
 
+        UpdateTitle();
         Render();
         glfwSwapBuffers(m_window);
 
@@ -212,7 +246,7 @@ void Game::Render()
         m_renderer.DrawQuad(r.cx, r.cy, r.hx, r.hy, 0.0f, { 0.35f, 0.35f, 0.40f, 1.0f });
 
     }
-        
+
     const Tetromino* current = m_tetrominoes.Current();
 
     for (const Tetromino& t : m_tetrominoes.All())
@@ -235,17 +269,18 @@ void Game::Render()
             k = 0.65f;
 
         }
-            
+
         if (t.state == TetrominoState::Settled)
         {
             k = 0.5f;
 
         }
-            
+
         Color col{ t.color.r * k, t.color.g * k, t.color.b * k, 1.0f };
 
-        for (const b2Vec2& c : t.cells)
+        for (int ci = 0; ci < t.cellCount; ++ci)
         {
+            const b2Vec2& c = t.cells[ci];
             const float wx = pos.x + c.x * cs - c.y * sn;
             const float wy = pos.y + c.x * sn + c.y * cs;
             m_renderer.DrawQuad(wx, wy, 0.47f, 0.47f, angle, col);   // slight inset shows cell seams
@@ -259,6 +294,58 @@ void Game::Render()
     {
         const float a = d.life / d.maxLife;
         m_renderer.DrawQuad(d.x, d.y, d.size, d.size, d.rot, Color{ d.color.r, d.color.g, d.color.b, a });
+
+    }
+
+    // DEBUG row coverage gauge: one bar per band beside the right wall, green once it reaches the clear threshold
+    if (m_showBands)
+    {
+        const auto& cc = g_config.clear;
+        const std::vector<float>& cov = m_tetrominoes.BandCoverage();
+        const float x0 = 11.4f, scale = 1.4f;
+
+        for (size_t k = 0; k < cov.size(); ++k)
+        {
+            if (cov[k] < 0.02f)
+            {
+                continue;
+
+            }
+
+            const float c = std::min(cov[k], 1.2f);
+            const float cy = (float)k * cc.bandStep + cc.bandHeight * 0.5f;
+            const Color col = cov[k] >= cc.coverage ? Color{ 0.30f, 0.90f, 0.40f, 0.9f }
+                : cov[k] >= 0.6f ? Color{ 0.95f, 0.70f, 0.20f, 0.8f }
+            : Color{ 0.45f, 0.45f, 0.55f, 0.6f };
+            m_renderer.DrawQuad(x0 + c * scale * 0.5f, cy, c * scale * 0.5f, cc.bandStep * 0.5f, 0.0f, col);
+
+        }
+
+        // Threshold marker
+        m_renderer.DrawQuad(x0 + cc.coverage * scale, p.height * 0.5f, 0.02f, p.height * 0.5f, 0.0f,
+            { 0.9f, 0.9f, 0.9f, 0.5f });
+
+    }
+
+    // Next-piece preview and impulse indicator (HUD fallback, no ImGui)
+    {
+        const HudState hud = GetHud();
+        const float px = 14.8f, py = 24.0f;
+
+        m_renderer.DrawQuad(px, py, 2.6f, 2.6f, 0.0f, { 0.12f, 0.12f, 0.17f, 1.0f });
+
+        const CellArray cells = GetLocalCells(hud.next);
+        const int n = GetCellCount(hud.next);
+        const TetColor tc = GetTetrominoColor(hud.next);
+        for (int i = 0; i < n; ++i)
+        {
+            m_renderer.DrawQuad(px + cells[i].x, py + cells[i].y, 0.47f, 0.47f, 0.0f, { tc.r, tc.g, tc.b, 1.0f });
+
+        }
+
+        const Color ind = hud.impulseAvailable ? Color{ 0.30f, 0.85f, 0.40f, 1.0f }
+        : Color{ 0.35f, 0.35f, 0.40f, 1.0f };
+        m_renderer.DrawQuad(px, py - 3.6f, 1.2f, 0.3f, 0.0f, ind);
 
     }
 
@@ -276,7 +363,50 @@ void Game::Shutdown()
     {
         glfwDestroyWindow(m_window);
     }
-        
+
     glfwTerminate();
+
+}
+
+HudState Game::GetHud()
+{
+    HudState h;
+    const ScoreState& sc = m_tetrominoes.Score();
+    h.score = sc.score;
+    h.lines = sc.linesCleared;
+    h.next = m_tetrominoes.NextType();
+
+    const Tetromino* cur = m_tetrominoes.Current();
+    h.impulseAvailable = cur && cur->impulseAvailable;
+    h.gameOver = m_gameOver;
+    return h;
+
+}
+
+void Game::UpdateTitle()
+{
+    const HudState h = GetHud();
+
+    char buf[256];
+    if (h.gameOver)
+    {
+        std::snprintf(buf, sizeof(buf), "%s | GAME OVER | Score %d | Lines %d | R to restart",
+            g_config.window.title, h.score, h.lines);
+
+    }
+    else
+    {
+        std::snprintf(buf, sizeof(buf), "%s | Score %d | Lines %d | Impulse %s | Next %s",
+            g_config.window.title, h.score, h.lines,
+            h.impulseAvailable ? "READY" : "spent", GetTetrominoName(h.next));
+
+    }
+
+    if (m_lastTitle != buf)
+    {
+        m_lastTitle = buf;
+        glfwSetWindowTitle(m_window, buf);
+
+    }
 
 }
